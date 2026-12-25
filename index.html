@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -111,6 +111,50 @@
     border: 1px solid rgba(255, 214, 150, .6); background: rgba(20, 12, 6, .92); color: #ffd9a0;
     font-size: 13px; line-height: 1; cursor: pointer; padding: 0; pointer-events: auto;
   }
+  .ph.hover img {
+    border-color: rgba(255, 226, 160, 1);
+    box-shadow: 0 0 22px rgba(255, 222, 150, .95), 0 0 60px rgba(255, 185, 80, .75), 0 8px 20px rgba(0, 0, 0, .65);
+  }
+  #gcursor {
+    position: fixed; left: 0; top: 0; width: 28px; height: 28px; z-index: 7; pointer-events: none;
+    border-radius: 50%; border: 2px solid rgba(255, 224, 160, .95);
+    box-shadow: 0 0 14px rgba(255, 200, 100, .85), inset 0 0 8px rgba(255, 220, 160, .25);
+    transform: translate(-50%, -50%); will-change: left, top; opacity: .95;
+  }
+  #gcursor.hidden { display: none; }
+  .viewer {
+    position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, rgba(16, 18, 40, .72), rgba(3, 4, 10, .94));
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .viewer.hidden { display: none !important; }
+  .vstage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #vImg {
+    max-width: 84vw; max-height: 80vh; border-radius: 10px; border: 6px solid rgba(255, 252, 244, .96);
+    background: #111; box-shadow: 0 0 40px rgba(255, 196, 110, .45), 0 20px 60px rgba(0, 0, 0, .8);
+    transform-origin: center center; will-change: transform; pointer-events: auto; cursor: zoom-in;
+    user-select: none; -webkit-user-drag: none;
+  }
+  .vclose, .vnav {
+    position: absolute; z-index: 2; display: grid; place-items: center; color: #ffe6bd; cursor: pointer;
+    background: rgba(16, 14, 30, .72); border: 1px solid rgba(255, 214, 150, .35); border-radius: 50%;
+    box-shadow: 0 0 18px rgba(0, 0, 0, .35); line-height: 1; font-family: inherit; padding: 0;
+  }
+  .vclose { top: 18px; right: 22px; width: 44px; height: 44px; font-size: 28px; }
+  .vnav { top: 50%; transform: translateY(-50%); width: 52px; height: 52px; font-size: 34px; }
+  .vprev { left: 2.4vw; }
+  .vnext { right: 2.4vw; }
+  .vclose:hover, .vnav:hover { background: rgba(255, 214, 150, .18); border-color: rgba(255, 226, 170, .8); }
+  .viewer.single .vnav { display: none; }
+  .vcap {
+    position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); z-index: 2;
+    color: rgba(255, 236, 200, .9); font-size: 13px; letter-spacing: .12em; text-shadow: 0 1px 10px rgba(0, 0, 0, .8);
+  }
+  .vhint {
+    position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 2; width: 92vw;
+    text-align: center; color: rgba(255, 236, 200, .5); font-size: 11px; letter-spacing: .04em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .7); pointer-events: none;
+  }
 
   .gstat {
     position: fixed; left: 16px; bottom: 124px; z-index: 6; pointer-events: none;
@@ -142,6 +186,12 @@
     .gstat { left: 10px; bottom: 90px; }
     .gsens { left: 10px; bottom: 112px; padding: 5px 10px; font-size: 10px; }
     .gsens input[type=range] { width: 72px; }
+    .vnav { width: 42px; height: 42px; font-size: 28px; }
+    .vprev { left: 8px; }
+    .vnext { right: 8px; }
+    .vclose { top: 12px; right: 12px; width: 38px; height: 38px; font-size: 24px; }
+    .vcap { bottom: 54px; }
+    .vhint { bottom: 16px; font-size: 10px; }
   }
 </style>
 </head>
@@ -161,8 +211,9 @@
 <div class="script" aria-hidden="true">Merry Christmas!</div>
 
 <div id="photos"></div>
+<div id="gcursor" class="hidden"></div>
 
-<div class="hint" id="hint">拖动旋转 · 滚轮缩放 · 点击撒星 · 合照前后都挂</div>
+<div class="hint" id="hint">拖动旋转 · 滚轮缩放 · 点击照片看大图 · 合照前后都挂</div>
 
 <div class="toolbar">
   <button id="btnMusic">🎵 音乐</button>
@@ -176,6 +227,14 @@
   <span>手势灵敏度</span>
   <input id="gsensRange" type="range" min="0.3" max="2.5" step="0.05" value="1">
   <b id="gsensVal">1.00</b>
+</div>
+<div id="viewer" class="viewer hidden" aria-hidden="true">
+  <div class="vstage"><img id="vImg" alt="合照"></div>
+  <button id="vPrev" class="vnav vprev" type="button" aria-label="上一张">‹</button>
+  <button id="vNext" class="vnav vnext" type="button" aria-label="下一张">›</button>
+  <button id="vClose" class="vclose" type="button" aria-label="关闭">×</button>
+  <div id="vCap" class="vcap"></div>
+  <div class="vhint">手势：张开手左右挥换照片 · 捏合上下拖动缩放 · 捏合点一下关闭</div>
 </div>
 <div class="toast" id="toast"></div>
 <div id="nogl" class="nogl hidden">当前浏览器不支持 WebGL，请用 Chrome / Edge 打开。</div>
@@ -605,7 +664,10 @@ void main() {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     if (pointers.size === 0) {
-      if (rotating && moved < 8 && performance.now() - downT < 350) fireBurst();
+      if (rotating && moved < 8 && performance.now() - downT < 350) {
+        const pi = (e.type === 'pointerup') ? photoAtPoint(e.clientX, e.clientY) : -1;
+        if (pi >= 0) openViewer(pi); else fireBurst();
+      }
       rotating = false; pinchPrev = 0;
     }
   }
@@ -684,8 +746,9 @@ void main() {
   // ---------- 手势（MediaPipe 21 点手部追踪；加载失败自动退回动作感应） ----------
   const camEl = $('cam'), gestureBtn = $('btnGesture');
   let gestOn = false, stream = null, gCtx = null, prevFrame = null, gestTimer = null;
-  const gest = { x: 0.5, y: 0.5, energy: 0, hand: false };
+  const gest = { x: 0.5, y: 0.5, energy: 0, hand: false, pinch: false, pointing: false };
   const MP_CDNS = [
+    'https://registry.npmmirror.com/@mediapipe/hands/0.4.1675469240/files',
     'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240',
     'https://fastly.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240',
     'https://unpkg.com/@mediapipe/hands@0.4.1675469240'
@@ -693,7 +756,13 @@ void main() {
   let mpHands = null, mpReady = false, mpLoading = false, mpBusy = false, mpLast = 0, mpRaf = 0;
   let mpCanvas = null, mpCtx = null;
   let handX = 0.5, handY = 0.5, prevHX = 0.5, prevHY = 0.5, lastHandT = 0, pinchDown = false;
-  let lastHandSeen = 0, lastStatT = 0, mpErr = 0, twoPrevD = 0;
+  let lastHandSeen = 0, lastStatT = 0, mpErr = 0, twoD = 0, twoSeenT = 0, twoBaseD = 0, twoBaseZoom = 1;
+  let pinchZoomActive = false, pinchStartY = 0, pinchStartZoom = 1;
+  let pinchMoved = false, pinchT0 = 0, pinchX0 = 0, pinchY0 = 0, pinchTarget = -1;
+  let pointCount = 0, gestHover = -1, lastHoverT = 0, lastHoverIdx = -1, lastSwipeT = 0;
+  const gcur = { x: innerWidth / 2, y: innerHeight / 2 };
+  const gcurEl = $('gcursor');
+  const viewSwipe = { on: false, x: 0, t0: 0 };
   const gstatEl = $('gstat');
   let gestSens = 1.0;
   try { const sv = parseFloat(localStorage.getItem('xmas-gsens')); if (isFinite(sv)) gestSens = clamp(sv, 0.3, 2.5); } catch (err) {}
@@ -722,56 +791,144 @@ void main() {
   function onHandResults(results) {
     const lms = results && results.multiHandLandmarks;
     const now = performance.now();
-    if (lms && lms.length) {
-      const centers = lms.map((lm) => {
-        let px = 0, py = 0;
-        const idx = [0, 5, 9, 13, 17];
-        for (let i = 0; i < idx.length; i++) { px += lm[idx[i]].x; py += lm[idx[i]].y; }
-        return { x: px / idx.length, y: py / idx.length };
-      });
-      const c0 = centers[0];
-      handX += (c0.x - handX) * 0.5;
-      handY += (c0.y - handY) * 0.5;
-      const dtH = Math.max(0.02, (now - lastHandT) / 1000);
-      const speed = Math.hypot(handX - prevHX, handY - prevHY) / dtH;
-      prevHX = handX; prevHY = handY; lastHandT = now;
-      gest.x = handX; gest.y = handY; gest.hand = true; lastHandSeen = now;
-      gest.energy = Math.max(gest.energy, clamp(speed * 1.2 * gestSens, 0, 1));
-      if (centers.length >= 2) {
-        // 双手开合 → 缩放（可放大看照片）
-        const d = Math.hypot(centers[0].x - centers[1].x, centers[0].y - centers[1].y);
-        if (twoPrevD > 0.01) {
-          cam.zoomT = clamp(cam.zoomT * Math.pow(d / twoPrevD, 1.6 * gestSens), 0.7, 3.0);
+    if (!lms || !lms.length) {
+      gest.hand = false; pinchDown = false; pinchZoomActive = false; gest.pinch = false; gest.pointing = false;
+      pointCount = 0; pinchMoved = false; pinchTarget = -1; gestHover = -1; viewSwipe.on = false;
+      hideGestureCursor(); setHoverPhoto(-1);
+      if (gstatEl && now - lastStatT > 500) { lastStatT = now; gstatEl.textContent = '手部追踪：未检测到手（把手放进画面）'; }
+      return;
+    }
+    const centers = lms.map((lm) => {
+      let px = 0, py = 0;
+      const idx = [0, 5, 9, 13, 17];
+      for (let i = 0; i < idx.length; i++) { px += lm[idx[i]].x; py += lm[idx[i]].y; }
+      return { x: px / idx.length, y: py / idx.length };
+    });
+    const c0 = centers[0];
+    handX += (c0.x - handX) * 0.5;
+    handY += (c0.y - handY) * 0.5;
+    const dtH = Math.max(0.02, (now - lastHandT) / 1000);
+    const speed = Math.hypot(handX - prevHX, handY - prevHY) / dtH;
+    prevHX = handX; prevHY = handY; lastHandT = now;
+    gest.x = handX; gest.y = handY; gest.hand = true; lastHandSeen = now;
+    gest.energy = Math.max(gest.energy, clamp(speed * 1.2 * gestSens, 0, 1));
+    const lm0 = lms[0];
+    // 手指伸展判断：食指单独伸直 = “指照片”模式
+    const fingerExt = (tip, base) => Math.hypot(lm0[tip].x - lm0[0].x, lm0[tip].y - lm0[0].y) > Math.hypot(lm0[base].x - lm0[0].x, lm0[base].y - lm0[0].y) * 1.18;
+    const idxExt = fingerExt(8, 6), midExt = fingerExt(12, 10), ringExt = fingerExt(16, 14), pinkyExt = fingerExt(20, 18);
+    const ext = (idxExt ? 1 : 0) + (midExt ? 1 : 0) + (ringExt ? 1 : 0) + (pinkyExt ? 1 : 0);
+    if (ext >= 4) gest.energy = Math.max(gest.energy, 0.35);
+    const pointingNow = idxExt && !midExt && !ringExt && !pinkyExt;
+    if (pointingNow) pointCount = Math.min(3, pointCount + 1); else pointCount = Math.max(0, pointCount - 1);
+    gest.pointing = pointCount >= 2;
+
+    if (centers.length >= 2) {
+      // 双手开合 → 缩放（场景或查看器）
+      gest.pointing = false; pointCount = 0;
+      hideGestureCursor(); setHoverPhoto(-1); gestHover = -1;
+      viewSwipe.on = false;
+      const rawD = Math.hypot(centers[0].x - centers[1].x, centers[0].y - centers[1].y);
+      if (!twoBaseD || now - twoSeenT > 600) {
+        twoBaseD = rawD; twoBaseZoom = view.open ? view.zoomT : cam.zoomT; twoD = rawD;
+      }
+      twoD += (rawD - twoD) * 0.35;
+      twoSeenT = now;
+      const kz = 1.6 * (0.6 + 0.4 * gestSens);
+      const lo = view.open ? 1.0 : 0.7, hi = view.open ? 4.0 : 3.0;
+      const zt = clamp(twoBaseZoom * Math.pow(twoD / Math.max(0.05, twoBaseD), kz), lo, hi);
+      if (view.open) view.zoomT += (zt - view.zoomT) * 0.35; else cam.zoomT += (zt - cam.zoomT) * 0.35;
+      cam.last = now;
+      gest.x = (centers[0].x + centers[1].x) / 2;
+      gest.y = (centers[0].y + centers[1].y) / 2;
+      gest.pinch = false;
+      pinchDown = false;
+      pinchZoomActive = false;
+      pinchMoved = false;
+      pinchTarget = -1;
+    } else {
+      // 单手：捏合点一下 = 查看/关闭照片；捏合上下拖动 = 缩放；食指指照片 = 选照片
+      const palm = Math.max(0.06, Math.hypot(lm0[0].x - lm0[9].x, lm0[0].y - lm0[9].y));
+      const pinchRatio = Math.hypot(lm0[4].x - lm0[8].x, lm0[4].y - lm0[8].y) / palm;
+      const pinch = pinchRatio < clamp(0.32 + 0.10 * gestSens, 0.3, 0.7);
+      if (pinch) {
+        if (!pinchDown) {
+          pinchMoved = false; pinchT0 = now; pinchX0 = handX; pinchY0 = handY;
+          pinchTarget = (!view.open) ? (gestHover >= 0 ? gestHover : ((now - lastHoverT < 450) ? lastHoverIdx : -1)) : -1;
+          pinchStartY = handY;
+          pinchStartZoom = view.open ? view.zoomT : cam.zoomT;
+          pinchZoomActive = true;
+          if (!view.open && pinchTarget < 0 && now - lastBurstT > 380) { fireBurst(); lastBurstT = now; }
+        }
+        if (Math.hypot(handX - pinchX0, handY - pinchY0) > 0.035) pinchMoved = true;
+        if (pinchMoved) {
+          const pk = 3.0 * (0.5 + 0.5 * gestSens);
+          const lo = view.open ? 1.0 : 0.7, hi = view.open ? 4.0 : 3.0;
+          const zt = clamp(pinchStartZoom * Math.exp((pinchStartY - handY) * pk), lo, hi);
+          if (view.open) view.zoomT = zt; else cam.zoomT = zt;
           cam.last = now;
         }
-        twoPrevD = d;
-        gest.x = (centers[0].x + centers[1].x) / 2;
-        gest.y = (centers[0].y + centers[1].y) / 2;
-        pinchDown = false;
+        gest.pinch = true;
       } else {
-        twoPrevD = 0;
-        const lm = lms[0];
-        const palm = Math.max(0.06, Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y));
-        const pinchRatio = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) / palm;
-        const pinch = pinchRatio < clamp(0.32 + 0.10 * gestSens, 0.3, 0.7);
-        if (pinch && !pinchDown && now - lastBurstT > 380) { fireBurst(); lastBurstT = now; }
-        pinchDown = pinch;
+        if (pinchDown) {
+          // 捏合松开的瞬间：没移动且时间短 → 点按
+          if (!pinchMoved && now - pinchT0 < 700) {
+            if (view.open) closeViewer();
+            else if (pinchTarget >= 0 && photos[pinchTarget]) openViewer(pinchTarget);
+          }
+        }
+        pinchZoomActive = false;
+        gest.pinch = false;
       }
-      // 张开五指 → 星光加速
-      let ext = 0;
-      const lm0 = lms[0];
-      const tips = [8, 12, 16, 20], bases = [6, 10, 14, 18];
-      for (let i = 0; i < 4; i++) {
-        if (Math.hypot(lm0[tips[i]].x - lm0[0].x, lm0[tips[i]].y - lm0[0].y) > Math.hypot(lm0[bases[i]].x - lm0[0].x, lm0[bases[i]].y - lm0[0].y) * 1.18) ext++;
+      pinchDown = pinch;
+      // 食指指照片：显示手势光标并高亮照片（捏合时保持高亮、暂停移动光标）
+      if (!view.open && gest.pointing && !pinch) {
+        const tip = lm0[8];
+        const tx = clamp(tip.x, 0, 1) * innerWidth, ty = clamp(tip.y, 0, 1) * innerHeight;
+        gcur.x += (tx - gcur.x) * 0.45; gcur.y += (ty - gcur.y) * 0.45;
+        if (gcurEl) {
+          gcurEl.style.left = gcur.x.toFixed(1) + 'px';
+          gcurEl.style.top = gcur.y.toFixed(1) + 'px';
+          gcurEl.classList.remove('hidden');
+        }
+        const pi = photoAtPoint(gcur.x, gcur.y);
+        gestHover = pi;
+        setHoverPhoto(pi);
+        if (pi >= 0) { lastHoverT = now; lastHoverIdx = pi; }
+      } else if (!view.open) {
+        hideGestureCursor();
+        if (!pinch) {
+          gestHover = -1; setHoverPhoto(-1);
+          // 即使没做出“指”的姿势：食指尖 hover 在照片上时也记下目标，捏合仍可打开
+          const ai = photoAtPoint(clamp(lm0[8].x, 0, 1) * innerWidth, clamp(lm0[8].y, 0, 1) * innerHeight);
+          if (ai >= 0) { lastHoverIdx = ai; lastHoverT = now; }
+        }
       }
-      if (ext >= 4) gest.energy = Math.max(gest.energy, 0.35);
-      if (gstatEl && now - lastStatT > 400) {
-        lastStatT = now;
-        gstatEl.textContent = centers.length >= 2 ? '手部追踪：双手开合缩放' : '手部追踪：已检测到手';
+      // 查看器内：张开手左右挥 → 换照片（用未平滑的掌位，避免切换手势时误触发）
+      if (view.open && !pinch && ext >= 4) {
+        const sx = c0.x;
+        if (!viewSwipe.on) { viewSwipe.on = true; viewSwipe.x = sx; viewSwipe.t0 = now; }
+        else {
+          const dx = sx - viewSwipe.x, dur = now - viewSwipe.t0;
+          if (dur > 650) { viewSwipe.x = sx; viewSwipe.t0 = now; }
+          else if (Math.abs(dx) > 0.22 && now - lastSwipeT > 850) {
+            viewerStep(dx < 0 ? 1 : -1);
+            lastSwipeT = now; viewSwipe.on = false;
+          }
+        }
+      } else {
+        viewSwipe.on = false;
       }
-    } else {
-      gest.hand = false; pinchDown = false; twoPrevD = 0;
-      if (gstatEl && now - lastStatT > 500) { lastStatT = now; gstatEl.textContent = '手部追踪：未检测到手（把手放进画面）'; }
+      if (now - twoSeenT > 600) twoBaseD = 0;
+    }
+
+    if (!view.open && gstatEl && now - lastStatT > 400) {
+      lastStatT = now;
+      let st;
+      if (centers.length >= 2) st = '手部追踪：双手缩放 ×' + (Math.round(cam.zoomT * 10) / 10).toFixed(1);
+      else if (pinchDown) st = '手部追踪：捏合上下拖动缩放';
+      else if (gest.pointing) st = gestHover >= 0 ? '手部追踪：捏合查看照片' : '手部追踪：食指指向照片';
+      else st = '手部追踪：食指指向照片可查看';
+      gstatEl.textContent = st;
     }
   }
   async function initMediaPipe() {
@@ -784,7 +941,7 @@ void main() {
           if (!window.Hands) await loadScriptOnce(base + '/hands.js', 9000);
           if (!window.Hands) throw new Error('Hands not defined');
           const hands = new window.Hands({ locateFile: (file) => base + '/' + file });
-          hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5, selfieMode: true });
+          hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.45, minTrackingConfidence: 0.45, selfieMode: true });
           hands.onResults(onHandResults);
           return hands;
         } catch (err) { /* try next CDN */ }
@@ -801,8 +958,8 @@ void main() {
       if (mpBusy || !mpHands || !camEl.videoWidth || now - mpLast < 40) return;
       mpLast = now; mpBusy = true;
       try {
-        if (!mpCanvas) { mpCanvas = document.createElement('canvas'); mpCanvas.width = 320; mpCanvas.height = 240; mpCtx = mpCanvas.getContext('2d'); }
-        mpCtx.drawImage(camEl, 0, 0, 320, 240);
+        if (!mpCanvas) { mpCanvas = document.createElement('canvas'); mpCanvas.width = 480; mpCanvas.height = 360; mpCtx = mpCanvas.getContext('2d'); }
+        mpCtx.drawImage(camEl, 0, 0, 480, 360);
         await mpHands.send({ image: mpCanvas });
         mpErr = 0;
       } catch (err) {
@@ -823,6 +980,8 @@ void main() {
       stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
       camEl.srcObject = stream; await camEl.play();
       gestOn = true; mpErr = 0;
+      gest.pointing = false; pointCount = 0; gestHover = -1; pinchTarget = -1; pinchMoved = false; viewSwipe.on = false;
+      hideGestureCursor(); setHoverPhoto(-1);
       camEl.classList.add('on');
       gestureBtn.classList.add('on'); gestureBtn.textContent = '✋ 手势 · 开';
       // 动作感应立即生效，保证一开就有反应
@@ -835,13 +994,13 @@ void main() {
       showToast('手势已开启，正在加载 21 点手部追踪模型…', 2400);
       if (mpHands) {
         mpReady = true; startMediaLoop();
-        showToast('手部追踪：单手移动旋转 · 捏合撒星 · 双手开合缩放 · 张手加速', 3600);
+        showToast('手势：食指指照片 · 捏合查看大图 · 双手/捏合缩放', 3800);
       } else {
         initMediaPipe().then((h) => {
           if (!gestOn) return;
           if (h) {
             mpHands = h; mpReady = true; startMediaLoop();
-            showToast('手部追踪：单手移动旋转 · 捏合撒星 · 双手开合缩放 · 张手加速', 3600);
+            showToast('手势：食指指照片 · 捏合查看大图 · 双手/捏合缩放', 3800);
           } else {
             mpReady = false;
             if (gstatEl) gstatEl.textContent = '手势：动作感应模式';
@@ -857,7 +1016,9 @@ void main() {
     gestOn = false; mpReady = false;
     clearInterval(gestTimer); gestTimer = null;
     if (mpRaf) { cancelAnimationFrame(mpRaf); mpRaf = 0; }
-    gest.hand = false; pinchDown = false; lastHandSeen = 0; twoPrevD = 0;
+    gest.hand = false; pinchDown = false; lastHandSeen = 0; twoD = 0; twoSeenT = 0; twoBaseD = 0; pinchZoomActive = false; gest.pinch = false;
+    gest.pointing = false; pointCount = 0; gestHover = -1; pinchTarget = -1; pinchMoved = false; viewSwipe.on = false;
+    hideGestureCursor(); setHoverPhoto(-1);
     if (gstatEl) gstatEl.classList.add('hidden');
     if (gsensEl) gsensEl.classList.add('hidden');
     if (stream) { stream.getTracks().forEach((tr) => tr.stop()); stream = null; }
@@ -998,6 +1159,106 @@ void main() {
     list.slice(0, MAX_PHOTOS).forEach((u) => { if (typeof u === 'string' && u.startsWith('data:image')) addPhoto(u, false); });
   } catch (err) {}
 
+  // ---------- 照片查看器 / 手势选照片 ----------
+  const viewerEl = $('viewer'), viewerImg = $('vImg'), vCapEl = $('vCap');
+  const view = { open: false, index: 0, zoom: 1, zoomT: 1 };
+  const V_ZOOM_MIN = 1, V_ZOOM_MAX = 4;
+
+  function hideGestureCursor() {
+    if (gcurEl) gcurEl.classList.add('hidden');
+  }
+  function setHoverPhoto(idx) {
+    for (let i = 0; i < photos.length; i++) {
+      const el = photos[i].el;
+      if (!el) continue;
+      const on = i === idx;
+      if (el.classList.contains('hover') !== on) el.classList.toggle('hover', on);
+    }
+  }
+  function photoAtPoint(x, y) {
+    let best = -1, bestFacing = -Infinity;
+    for (let i = 0; i < photos.length; i++) {
+      const el = photos[i].el;
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;
+      if (x >= r.left - 7 && x <= r.right + 7 && y >= r.top - 7 && y <= r.bottom + 7) {
+        const f = (typeof photos[i].facing === 'number') ? photos[i].facing : 0;
+        if (f > bestFacing) { bestFacing = f; best = i; }
+      }
+    }
+    return best;
+  }
+  function updateViewerCaption() {
+    if (vCapEl) vCapEl.textContent = photos.length ? ((view.index + 1) + ' / ' + photos.length) : '';
+  }
+  function syncViewerImage() {
+    if (!viewerImg || !photos.length) return;
+    const url = photos[view.index].url;
+    if (viewerImg.getAttribute('src') !== url) viewerImg.src = url;
+    updateViewerCaption();
+  }
+  function openViewer(i) {
+    if (!photos.length) return;
+    i = ((i % photos.length) + photos.length) % photos.length;
+    view.open = true; view.index = i; view.zoom = 1; view.zoomT = 1;
+    if (viewerEl) {
+      viewerEl.classList.remove('hidden');
+      viewerEl.classList.toggle('single', photos.length < 2);
+      viewerEl.setAttribute('aria-hidden', 'false');
+    }
+    if (viewerImg) viewerImg.style.transform = 'scale(1)';
+    syncViewerImage();
+    hideGestureCursor(); setHoverPhoto(-1); gestHover = -1;
+    viewSwipe.on = false; pinchTarget = -1; pinchMoved = false; twoBaseD = 0;
+  }
+  function closeViewer() {
+    view.open = false;
+    if (viewerEl) { viewerEl.classList.add('hidden'); viewerEl.setAttribute('aria-hidden', 'true'); }
+    if (viewerImg) { viewerImg.removeAttribute('src'); viewerImg.style.transform = 'scale(1)'; }
+    view.zoom = 1; view.zoomT = 1;
+    viewSwipe.on = false; pinchTarget = -1; pinchMoved = false; twoBaseD = 0;
+    pointCount = 0; gest.pointing = false; hideGestureCursor();
+    setHoverPhoto(-1); gestHover = -1;
+  }
+  function viewerStep(dir) {
+    if (!view.open || photos.length < 2) return;
+    view.index = ((view.index + dir) % photos.length + photos.length) % photos.length;
+    view.zoom = 1; view.zoomT = 1;
+    if (viewerImg) viewerImg.style.transform = 'scale(1)';
+    syncViewerImage();
+    if (viewerEl) viewerEl.classList.toggle('single', photos.length < 2);
+  }
+  if (viewerEl) {
+    $('vClose').addEventListener('click', (e) => { e.stopPropagation(); closeViewer(); });
+    $('vPrev').addEventListener('click', (e) => { e.stopPropagation(); viewerStep(-1); });
+    $('vNext').addEventListener('click', (e) => { e.stopPropagation(); viewerStep(1); });
+    viewerEl.addEventListener('click', (e) => { if (e.target === viewerEl) closeViewer(); });
+    viewerEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      view.zoomT = clamp(view.zoomT * Math.exp(-e.deltaY * 0.0012), V_ZOOM_MIN, V_ZOOM_MAX);
+    }, { passive: false });
+    viewerImg.addEventListener('click', (e) => {
+      e.stopPropagation();
+      view.zoomT = view.zoomT <= 1.02 ? 2.2 : 1;
+    });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (!view.open) return;
+    if (e.key === 'Escape') closeViewer();
+    else if (e.key === 'ArrowLeft') viewerStep(-1);
+    else if (e.key === 'ArrowRight') viewerStep(1);
+    else if (e.key === '+' || e.key === '=') view.zoomT = clamp(view.zoomT * 1.25, V_ZOOM_MIN, V_ZOOM_MAX);
+    else if (e.key === '-') view.zoomT = clamp(view.zoomT / 1.25, V_ZOOM_MIN, V_ZOOM_MAX);
+  });
+  // 鼠标悬停高亮 / 指针样式（手势模式交给手势光标）
+  window.addEventListener('mousemove', (e) => {
+    if (gestOn || view.open) return;
+    const pi = photoAtPoint(e.clientX, e.clientY);
+    setHoverPhoto(pi);
+    if (canvas) canvas.style.cursor = pi >= 0 ? 'pointer' : 'grab';
+  }, { passive: true });
+
   function updatePhotos() {
     const W = innerWidth, Hh = innerHeight;
     const tanHalf = 0.55, camZ = 4.7;
@@ -1020,6 +1281,7 @@ void main() {
       const sx = (ndcX * 0.5 + 0.5) * W;
       const sy = (1 - (ndcY * 0.5 + 0.5)) * Hh;
       const facing = Math.sin(sl.ang + cam.yaw);
+      photos[i].facing = facing;
       const size = 0.34 * Hh * cam.zoom * persp / (2 * tanHalf);
       const el = photos[i].el;
       el.style.left = sx.toFixed(1) + 'px';
@@ -1049,17 +1311,23 @@ void main() {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
     lastT = now; t += dt;
 
-    if (!gestOn && now - cam.last > 2600) cam.yawT += 0.07 * dt;
+    if (!gestOn && !view.open && now - cam.last > 2600) cam.yawT += 0.07 * dt;
     cam.yaw += (cam.yawT - cam.yaw) * Math.min(1, dt * 5);
     cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 5);
     cam.zoom += (cam.zoomT - cam.zoom) * Math.min(1, dt * 4);
+    if (view.open) {
+      view.zoom += (view.zoomT - view.zoom) * Math.min(1, dt * 9);
+      if (viewerImg) viewerImg.style.transform = 'scale(' + view.zoom.toFixed(3) + ')';
+    }
 
     if (gestOn) {
       if (mpReady && now - lastHandSeen < 1200) {
         if (gest.hand) {
-          cam.yawT += (0.5 - gest.x) * dt * 11 * gestSens;
-          cam.pitchT = clamp(cam.pitchT + (gest.y - 0.5) * dt * 6 * gestSens, -0.35, 0.45);
-          cam.last = now;
+          if (!gest.pointing && !view.open) {
+            cam.yawT += (0.5 - gest.x) * dt * 11 * gestSens;
+            if (!gest.pinch) cam.pitchT = clamp(cam.pitchT + (gest.y - 0.5) * dt * 6 * gestSens, -0.35, 0.45);
+            cam.last = now;
+          }
           boost = Math.max(boost, gest.energy * 0.9);
         }
         gest.energy *= Math.pow(0.25, dt);
@@ -1067,11 +1335,13 @@ void main() {
         gest.energy *= Math.pow(0.22, dt);
         if (gest.energy > 0.006) {
           const e = gest.energy;
-          cam.yawT += (0.5 - gest.x) * dt * 15 * (0.5 + e * 1.2) * gestSens;
-          cam.pitchT = clamp(cam.pitchT + (gest.y - 0.5) * dt * 6.5 * (0.35 + e) * gestSens, -0.35, 0.45);
-          cam.last = now;
-          boost = Math.max(boost, e * 1.1);
-          if (e > 0.3 && now - lastBurstT > 450) { fireBurst(); lastBurstT = now; }
+          if (!view.open) {
+            cam.yawT += (0.5 - gest.x) * dt * 15 * (0.5 + e * 1.2) * gestSens;
+            cam.pitchT = clamp(cam.pitchT + (gest.y - 0.5) * dt * 6.5 * (0.35 + e) * gestSens, -0.35, 0.45);
+            cam.last = now;
+            boost = Math.max(boost, e * 1.1);
+            if (e > 0.3 && now - lastBurstT > 450) { fireBurst(); lastBurstT = now; }
+          }
         }
       }
     }
